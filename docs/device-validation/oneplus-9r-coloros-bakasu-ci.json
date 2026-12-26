@@ -1,15 +1,21 @@
 {
-  "method": "fastboot boot temporary test followed by fastboot flash boot",
+  "method": "ksud anykernel3 on-device AK3 flash (byte-identical to magiskboot repack from stock boot.img)",
   "firmware": "LE2100_14.0.0.605(CN01)",
-  "boot_sha256": "597980a7d66ec88e25ba7149322ae77fb6b167e310204bc89811756e9b5cae94",
-  "image_sha256": "6059b2e5fa5a8167ab0981da3ad6e1dbd50cf053f81e585d2ec16428ce440731",
+  "boot_sha256": "7d95405bbf7d347ab1c818768b01a90758ce1ba2622366a932573749d6de3c75",
+  "image_sha256": "ca20b48d80c57cbf6dd69233984dd4a7c856e148b0f22862e5d9b47dc402614a",
+  "ak3_zip": "AK3-oneplus-9r-coloros-4.19.157-perf+-bakasu-591cb528-20261226.zip",
+  "ak3_sha256": "2b654ef886e58e020a6b82a25c4652fdfd3ab4d2ad6f9f0556a0f0fc2c0a08e0",
   "kernel_release": "4.19.157-perf+",
   "kernel_release_suffix": "",
   "bakasu_repository": "Baka-SU/BakaSU",
   "bakasu_commit": "591cb52819a0c2fb5f4e3d1cf239eba5a201a842",
   "bakasu_driver_version": 35353,
-  "bakasu_full_version": "v1.0.0-591cb528",
+  "bakasu_full_version": "v1.0.0-591cb528-dirty",
   "bakasu_uapi_version": 7,
+  "seccomp_preserved": true,
+  "manager_seccomp_mode": 2,
+  "user_apps_seccomp_2_count": 68,
+  "user_apps_seccomp_0_count": 0,
   "manager_apk": "BakaSU_v1.0.0_35353-arm64-v8a-release.apk",
   "boot_completed": true,
   "selinux": "Enforcing",
@@ -18,8 +24,10 @@
   "module_sig_force": true,
   "sound_card_present": true,
   "soundtrigger_init_failure_observed": false,
-  "kernel": "Linux localhost 4.19.157-perf+ #1 SMP PREEMPT Sat Dec 26 09:28:15 UTC 2026 aarch64 Toybox",
+  "kernel": "Linux localhost 4.19.157-perf+ #1 SMP PREEMPT Sat Dec 26 12:39:14 UTC 2026 aarch64 Toybox",
   "verified_subsystems": [
+    "AnyKernel3 on-device flashing via ksud anykernel3",
+    "Seccomp: 2 preserved on BakaSU Manager and all 68 running user app processes (0 SIGSYS)",
     "BakaSU su / ksud (uapi 7) / Manager (35353)",
     "Wi-Fi 6 (wlan0) and mobile rmnet",
     "Audio / TFA9874 / WCD938x / SoundTrigger",
@@ -28,5 +36,5 @@
     "Camera HAL / Bluetooth HAL / 37 hardware sensors",
     "Zygisk Next / LSPosed / Tricky Store / TEESimulator / HMA-OSS"
   ],
-  "scope": "Permanent boot partition flash and full on-device verification on OnePlus 9R LE2100 ColorOS 14.0.0.605(CN01) with stock kernel release preserved."
+  "scope": "On-device AnyKernel3 flash and full verification on OnePlus 9R LE2100 ColorOS 14.0.0.605(CN01) with stock kernel release and Seccomp: 2 preserved."
 }

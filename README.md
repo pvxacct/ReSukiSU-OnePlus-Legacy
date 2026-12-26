@@ -12,6 +12,8 @@
 
 - **切换至最新 BakaSU CI**：`devices/oneplus-9r.json` 指向 `Baka-SU/BakaSU`，每次构建自动解析官方 `main` 分支最新 `HEAD` 提交（使用 Manual Hook）。
 - **保留原厂内核名称**：将 `scripts/kernel_release.py` 的 `SUFFIX` 置空，编译产物 `uname -r` 严格保持原厂 **`4.19.157-perf+`**（不追加 `-daxiaamu` 或其他自定义后缀）。
+- **保留 `Seccomp: 2`（零 ABI 影响）**：通过 `patches/compat-sm8250.patch` 在 `kernel/seccomp.c` 中定向放行 BakaSU `sys_reboot` supercall magic（仅限 root 或已授权 UID），配合 `patches/bakasu-seccomp.patch` 移除 `setuid_hook.c` 中的 `disable_seccomp()`，让 BakaSU 管理器与所有已授权 App 均保持原生 **`Seccomp: 2`**（不再降级为 `Seccomp: 0`）。
+- **自动生成 AnyKernel3（AK3）机内刷机包**：内置 `anykernel/oneplus-9r/anykernel.sh`（使用 `split_boot` / `flash_boot`，仅替换内核 `Image`，不重压 ramdisk），每次 GitHub Actions 构建自动输出可直接通过 **BakaSU 管理器 / `ksud anykernel3` / TWRP** 刷入的 `AK3-*.zip`。
 - **完整保留原厂驱动兼容性**：
   - 保留 `CONFIG_MODVERSIONS=y` 与 `CONFIG_MODULE_SIG_FORCE=y`，内嵌原厂模块签名信任证书，不关闭强制签名校验；
   - 封装前逐一核验原厂 41 个 vendor `.ko` 模块的 PKCS#7 签名与 976 项内核导出符号 CRC；
@@ -29,18 +31,29 @@
 | 内核版本名 | `4.19.157-perf+`（Linux 4.19.157，原厂名称） |
 | BakaSU CI 提交 | [`591cb528`](https://github.com/Baka-SU/BakaSU/commit/591cb52819a0c2fb5f4e3d1cf239eba5a201a842)（驱动版本 `35353` / `v1.0.0-591cb528` / UAPI v7） |
 | 配套管理器 | `BakaSU_v1.0.0_35353-arm64-v8a-release.apk`（包名 `com.resukisu.resukisu`） |
-| 云端构建记录 | [Actions Run #51928108274](https://github.com/pvxacct/ReSukiSU-OnePlus-Legacy/actions/runs/51928108274) |
-| 产物 `boot.img` SHA-256 | `597980a7d66ec88e25ba7149322ae77fb6b167e310204bc89811756e9b5cae94` |
+| 云端构建记录 | [Actions Run #51948765020](https://github.com/pvxacct/ReSukiSU-OnePlus-Legacy/actions/runs/51948765020) |
+| AnyKernel3 刷机包 | `AK3-oneplus-9r-coloros-4.19.157-perf+-bakasu-591cb528-20261226.zip` |
+| AK3 ZIP SHA-256 | `2b654ef886e58e020a6b82a25c4652fdfd3ab4d2ad6f9f0556a0f0fc2c0a08e0` |
+| 产物 `boot.img` SHA-256 | `7d95405bbf7d347ab1c818768b01a90758ce1ba2622366a932573749d6de3c75` |
 | 原厂 `boot.img` SHA-256 | `727b44489610074bf427aed35a8641a3f05241f582da9f26559a14147e46c887` |
 | 真机验证记录 | [`docs/device-validation/oneplus-9r-coloros-bakasu-ci.json`](docs/device-validation/oneplus-9r-coloros-bakasu-ci.json) |
 
-真机实测覆盖：`fastboot boot` 临时引导与 `fastboot flash boot` 正式刷入、SELinux Enforcing、34 个运行时原厂模块（Wi-Fi 6 / 音频 / 射频）无报错加载、BakaSU 驱动与 `ksud`（UAPI v7）Root 授权、触控、SoundTrigger、指纹/人脸、相机、蓝牙、37 个硬件传感器，以及 Zygisk Next / LSPosed / Tricky Store / TEESimulator / HMA-OSS 等模块正常运行。
+真机实测覆盖：`ksud anykernel3` 机内刷入（写入 `boot` 分区与本地 `magiskboot` 封装产物逐字节一致）、SELinux Enforcing、BakaSU 管理器与全机 68/68 个用户 App 均保持 **`Seccomp: 2`**（0 个 `Seccomp: 0`、0 `SIGSYS`）、34 个运行时原厂模块（Wi-Fi 6 / 音频 / 射频）无报错加载、BakaSU 驱动与 `ksud`（UAPI v7）Root 授权、触控、SoundTrigger、指纹/人脸、相机、蓝牙、37 个硬件传感器，以及 Zygisk Next / LSPosed / Tricky Store / TEESimulator / HMA-OSS 等模块正常运行。
 
 > **注意**：请严格匹配系统版本 `LE2100_14.0.0.605(CN01)`；9R ColorOS 为 **A-only**，OxygenOS（`LE2101_14.0.0.2401(EX01)`）为 **A/B**，两者 `boot.img` 与模块签名证书互不通用。
 
 ---
 
 ## 刷入与升级指南
+
+### 方式一：AnyKernel3（AK3）机内更新（已 Root / 最便捷）
+
+适用于已安装 BakaSU / KernelSU 管理器或第三方 Recovery 的设备（不会改动原厂 ramdisk 与 DTB）：
+1. 下载对应版本的 `AK3-oneplus-9r-coloros-*.zip`；
+2. 在 **BakaSU 管理器** 中选择刷入 AnyKernel3 刷机包（或通过命令行执行 `su -c "/data/adb/ksud anykernel3 /path/to/AK3-*.zip"`）；
+3. 重启即可生效。
+
+### 方式二：Fastboot 刷入完整 `boot.img`（首次刷入 / 救砖）
 
 1. **备份原厂或当前 `boot` 镜像**（务必保留一份校验通过的原厂 `boot.img` 用于随时救砖回退）。
 2. **推荐先临时启动测试**（不写入分区，重启即可恢复）：
@@ -75,7 +88,7 @@
 - Branch 选择 **`oneplus-9r`**
 - `os` 选择 **`coloros`**（或 `oxygenos`）
 
-工作流会自动检出 `Baka-SU/BakaSU` 默认分支最新提交并编译输出 `Image`、`System.map`、`Module.symvers`、`kernel.config` 与 `build.json`（保留原厂内核名称 `4.19.157-perf+`）。同时可在 [Baka-SU/BakaSU Actions](https://github.com/Baka-SU/BakaSU/actions/workflows/build-manager.yml) 下载同提交对应的 `Manager-release` APK。
+工作流会自动检出 `Baka-SU/BakaSU` 默认分支最新提交、应用 `Seccomp: 2` 补丁并编译输出 `Image`、`AK3-*.zip`、`SHA256SUMS.ak3`、`System.map`、`Module.symvers`、`kernel.config` 与 `build.json`（保留原厂内核名称 `4.19.157-perf+`）。同时可在 [Baka-SU/BakaSU Actions](https://github.com/Baka-SU/BakaSU/actions/workflows/build-manager.yml) 下载同提交对应的 `Manager-release` APK。
 
 ### 2. 本地 Linux / WSL 封装 `boot.img`
 
