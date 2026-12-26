@@ -1,100 +1,113 @@
-# ReSukiSU-OnePlus-Legacy
+# ReSukiSU-OnePlus-Legacy (OnePlus 9R · BakaSU CI)
 
-下载：[v0.4.0 · 7 系列实验版](https://github.com/daxiaamu/ReSukiSU-OnePlus-Legacy/releases/tag/v0.4.0)，包含一加 7、7 Pro、7T、7T Pro 的 8 个系统包、官方管理器 APK 和 SHA-256 校验表。
+基于 [daxiaamu/ReSukiSU-OnePlus-Legacy](https://github.com/daxiaamu/ReSukiSU-OnePlus-Legacy) 维护的 **一加 9R（LE2100）** 非 GKI 内核构建分支，跟踪最新 **[BakaSU CI](https://github.com/Baka-SU/BakaSU)**（原 ReSukiSU），并**完整保留原厂内核版本名（`4.19.157-perf+`）** 与原厂驱动模块签名校验。
 
-一加 8 / 8 Pro / 8T / 9R / 9 / 9 Pro / 9RT 的 14 个系统包继续使用 [v0.3.0 实验版](https://github.com/daxiaamu/ReSukiSU-OnePlus-Legacy/releases/tag/v0.3.0)。
+> 最新真机验证成品下载：[Releases · oneplus-9r-bakasu-ci-591cb528](https://github.com/pvxacct/ReSukiSU-OnePlus-Legacy/releases/tag/oneplus-9r-bakasu-ci-591cb528)
 
-为一加 7、7 Pro、7T、7T Pro、8、8 Pro、8T、9R、9、9 Pro、9RT 集成 ReSukiSU，产物为 **boot.img**。项目面向 non-GKI / 早期 GKI 1.0 平台，使用各机型官方源码和对应末版系统的原厂 boot，不能套用通用 GKI 2.0 镜像。
+---
 
-**v0.3.0 的 14 份镜像均由 GitHub Actions 构建，已完成静态兼容检查和封装复查，尚未真机验证。** v0.3.0 使用上游提交 `39faf94a2d4a40d48093398bafcde649916edbc1`，保留 `daxiaamu` 后缀、S3908 单击手势修复和原厂模块签名信任。ColorOS 为主，OxygenOS 为辅，请严格匹配下表的完整系统版本。
+## 核心改动与特性
 
-ReSukiSU 上游已迁移至 [Baka-SU/BakaSU](https://github.com/Baka-SU/BakaSU)，v0.4.0 管理器为 v4.2.0-rc3（35259），v0.3.0 为 v4.2.0-rc3（35237）。随包管理器来自同一提交的官方 Actions，包名仍为 `com.resukisu.resukisu`。继续使用 Manual Hook，未集成 SUSFS。
+相较于上游 `daxiaamu/ReSukiSU-OnePlus-Legacy`，本分支主要调整如下：
 
-9R ColorOS 的临时启动实测属于旧版 [v0.1.0-r2](https://github.com/daxiaamu/ReSukiSU-OnePlus-Legacy/releases/tag/v0.1.0-r2)，不能作为后续版本已验证的依据。
+- **切换至最新 BakaSU CI**：`devices/oneplus-9r.json` 指向 `Baka-SU/BakaSU`，每次构建自动解析官方 `main` 分支最新 `HEAD` 提交（使用 Manual Hook）。
+- **保留原厂内核名称**：将 `scripts/kernel_release.py` 的 `SUFFIX` 置空，编译产物 `uname -r` 严格保持原厂 **`4.19.157-perf+`**（不追加 `-daxiaamu` 或其他自定义后缀）。
+- **完整保留原厂驱动兼容性**：
+  - 保留 `CONFIG_MODVERSIONS=y` 与 `CONFIG_MODULE_SIG_FORCE=y`，内嵌原厂模块签名信任证书，不关闭强制签名校验；
+  - 封装前逐一核验原厂 41 个 vendor `.ko` 模块的 PKCS#7 签名与 976 项内核导出符号 CRC；
+  - 保留 S3908 息屏单击手势修复及原厂 ramdisk / DTB / boot header 逐字节一致。
+- **不集成 SUSFS**：Linux 4.19.157 非 GKI 缺少 GKI `ANDROID_KABI_RESERVE`，且上游 `simonpunk/susfs4ksu` 的 `kernel-4.19` 分支已长期停更、与新版 BakaSU 不兼容；为保证原厂 41 个模块 0 ABI 破坏和长期稳定跟进 BakaSU CI，本分支维持纯净 Manual Hook（搭配 BakaSU 内置 `kernel_umount`、`selinux_hide` 及用户态模块使用）。
 
-| 机型 | 独立分支 | ColorOS | OxygenOS |
-| --- | --- | --- | --- |
-| 一加 7 | [oneplus-7](../../tree/oneplus-7) | GM1900_11_H.40 | GM1901_11_H.41 |
-| 一加 7 Pro | [oneplus-7-pro](../../tree/oneplus-7-pro) | GM1910_11_H.40 | GM1911_11_H.41 |
-| 一加 7T | [oneplus-7t](../../tree/oneplus-7t) | HD1900_11_F.22 | HD1901_11_F.22 |
-| 一加 7T Pro | [oneplus-7t-pro](../../tree/oneplus-7t-pro) | HD1910_11_F.22 | HD1911_11_F.22 |
-| 一加 8 | [oneplus-8](../../tree/oneplus-8) | IN2010_13.1.0.190(CN01) | IN2013_13.1.0.593(EX01) |
-| 一加 8 Pro | [oneplus-8-pro](../../tree/oneplus-8-pro) | IN2020_13.1.0.190(CN01) | IN2023_13.1.0.591(EX01) |
-| 一加 8T | [oneplus-8t](../../tree/oneplus-8t) | KB2000_14.0.0.602(CN01) | KB2001_14.0.0.1311(EX01) |
-| 一加 9R | [oneplus-9r](../../tree/oneplus-9r) | LE2100_14.0.0.605(CN01) | LE2101_14.0.0.2401(EX01) |
-| 一加 9 | [oneplus-9](../../tree/oneplus-9) | LE2110_14.0.0.1901(CN01) | LE2111_14.0.0.1902(EX01) |
-| 一加 9 Pro | [oneplus-9-pro](../../tree/oneplus-9-pro) | LE2120_14.0.0.1901(CN01) | LE2121_14.0.0.1902(EX01) |
-| 一加 9RT | [oneplus-9rt](../../tree/oneplus-9rt) | MT2110_14.0.0.2701(CN01) | MT2111_14.0.0.2702(EX01) |
+---
 
-**9R 的 ColorOS 是 A-only，OxygenOS 是 A/B。** 两者在 `oneplus-9r` 分支内分别配置、分别封装；ColorOS 从 ZIP 直接提取 boot.img，OxygenOS 从 payload 提取。其余本批次固件均为 A/B。
+## 已验证版本
 
-[Android 开心版软件下载](https://pan.quark.cn/s/14e8a6044f77)
+| 项目 | 详情 |
+| --- | --- |
+| 机型 / 代号 | OnePlus 9R / `LE2100`（`lemonades`，SM8250） |
+| 适配系统 | ColorOS **`LE2100_14.0.0.605(CN01)`**（**A-only** 分区布局） |
+| 内核版本名 | `4.19.157-perf+`（Linux 4.19.157，原厂名称） |
+| BakaSU CI 提交 | [`591cb528`](https://github.com/Baka-SU/BakaSU/commit/591cb52819a0c2fb5f4e3d1cf239eba5a201a842)（驱动版本 `35353` / `v1.0.0-591cb528` / UAPI v7） |
+| 配套管理器 | `BakaSU_v1.0.0_35353-arm64-v8a-release.apk`（包名 `com.resukisu.resukisu`） |
+| 云端构建记录 | [Actions Run #51928108274](https://github.com/pvxacct/ReSukiSU-OnePlus-Legacy/actions/runs/51928108274) |
+| 产物 `boot.img` SHA-256 | `597980a7d66ec88e25ba7149322ae77fb6b167e310204bc89811756e9b5cae94` |
+| 原厂 `boot.img` SHA-256 | `727b44489610074bf427aed35a8641a3f05241f582da9f26559a14147e46c887` |
+| 真机验证记录 | [`docs/device-validation/oneplus-9r-coloros-bakasu-ci.json`](docs/device-validation/oneplus-9r-coloros-bakasu-ci.json) |
 
-其他版本系统如需定制，请联系：[120.oplus.icu](https://120.oplus.icu)。
+真机实测覆盖：`fastboot boot` 临时引导与 `fastboot flash boot` 正式刷入、SELinux Enforcing、34 个运行时原厂模块（Wi-Fi 6 / 音频 / 射频）无报错加载、BakaSU 驱动与 `ksud`（UAPI v7）Root 授权、触控、SoundTrigger、指纹/人脸、相机、蓝牙、37 个硬件传感器，以及 Zygisk Next / LSPosed / Tricky Store / TEESimulator / HMA-OSS 等模块正常运行。
 
-S3908 息屏单击手势修复已收录于 v0.2.0，范围与验证说明见 [触控手势排查](docs/touch-gestures.md)。
+> **注意**：请严格匹配系统版本 `LE2100_14.0.0.605(CN01)`；9R ColorOS 为 **A-only**，OxygenOS（`LE2101_14.0.0.2401(EX01)`）为 **A/B**，两者 `boot.img` 与模块签名证书互不通用。
 
-9RT 已包含在 v0.2.0，适配细节见 [9RT 说明](docs/oneplus-9rt.md)。
+---
 
-**7 / 7 Pro / 7T / 7T Pro 的 8 份实验版 boot.img 已完成 Actions 编译、静态兼容检查和封装，并发布于 v0.4.0，尚未真机验证。** 使用 SM8150 / Linux 4.14.180，上游提交为 `548d1dda060ca198823d8808804d01f5209ef4a9`，对应官方 Actions 管理器为 v4.2.0-rc3（35259）。固件与适配说明见 [7 系列说明](docs/oneplus-7.md)，校验和及 Actions 来源见 [7 系列成品记录](docs/oneplus-7-artifacts.json)。
+## 刷入与升级指南
 
-## 成品与验证范围
+1. **备份原厂或当前 `boot` 镜像**（务必保留一份校验通过的原厂 `boot.img` 用于随时救砖回退）。
+2. **推荐先临时启动测试**（不写入分区，重启即可恢复）：
+   ```sh
+   adb reboot bootloader
+   fastboot boot boot.img
+   ```
+3. **升级管理器并更新 `ksud`**（从旧版 ReSukiSU UAPI v5 升级到 BakaSU UAPI v7 时尤为关键）：
+   - 安装同版本配套的 `BakaSU_*_arm64-v8a-release.apk`；
+   - 打开管理器一次，让其自动识别新内核并更新 `/data/adb/ksud` 至 UAPI v7。
+4. **确认启动与基础功能正常后正式刷入**：
+   ```sh
+   adb reboot bootloader
+   fastboot flash boot boot.img
+   fastboot reboot
+   ```
+5. **回退方式**：若需恢复原厂内核，在 Fastboot 下刷回对应版本的原厂 `boot.img` 即可：
+   ```sh
+   fastboot flash boot stock_boot.img
+   fastboot reboot
+   ```
 
-每个成品目录包含 `boot.img`、`build.json`、`SHA256SUMS`；另有按机型和完整版本命名的 ZIP。镜像保存在本地 `out/`，不写入 Git 历史。校验值与构建记录见 [v0.3.0 成品记录](docs/artifacts.json) 和 [7 系列成品记录](docs/oneplus-7-artifacts.json)。
+> 说明：因本内核保留原厂 `CONFIG_MODULE_SIG_FORCE=y`，未通过原厂证书签名的第三方 `.ko` 内核模块（LKM）不会被加载，属于正常安全行为。
 
-- 7 / 7 Pro / 7T / 7T Pro：每套系统的 11,964 个原厂导出接口名称与 CRC 全部匹配，32 个原厂 vendor、odm 模块的依赖和 PKCS#7 签名检查通过，保留强制签名校验，未增加 ABI 差异豁免。
-- 9 / 9 Pro：13,797 个原厂内核导出接口名称与 CRC 全部匹配，保留原厂 CFI 配置，验证协议初始化回调的 CFI 签名。
-- 9RT：13,842 个原厂内核导出接口名称与 CRC 全部匹配，保留原厂 CFI 配置。
-- 8 / 8 Pro / 8T / 9R：核对各系统原厂 vendor、odm 的全部 41 个驱动模块，通过依赖 CRC、内核 release 和 PKCS#7 签名检查；保留强制签名校验。证书根因与修复见 [模块签名说明](docs/module-signing.md)，旧版校验值见 [撤回记录](docs/withdrawn-artifacts.json)。
-- SM8250 保留两项公开源码内建触屏私有回调的结构差异。原厂驱动模块不引用这两项接口；其他原厂导出接口均匹配，没有缺失导出。原始差异报告保留在成品中，详见 [模块兼容性说明](docs/module-compatibility.md)。
-- 每份镜像仅替换内核，重新解包核对原厂 ramdisk、DTB 等其他组件及 header，检查镜像大小；不安装 Magisk，不执行刷机。
+---
 
-上述检查不等于真机验证。开机、解密、触控、相机、指纹、无线网络、休眠及 Root 授权仍需要对应设备实测。公开源码与原厂内核可能存在未公开功能差异。
+## 自行跟踪最新 BakaSU CI 编译与封装
 
-## 分支和构建
+### 1. 云端编译最新内核（GitHub Actions）
 
-`main` 维护共用脚本与所有机型配置。机型分支的 `device.json` 选择构建目标；GitHub Actions 拒绝分支与机型不一致的请求。7 / 7 Pro / 7T / 7T Pro 使用 4.14.180，8 系列 / 9R 使用 4.19.157，9 / 9 Pro / 9RT 使用 5.4.254。上游源码、ReSukiSU、补丁与工具链均记录版本或校验和。
+在仓库页面进入 **Actions → Build latest ReSukiSU → Run workflow**：
+- Branch 选择 **`oneplus-9r`**
+- `os` 选择 **`coloros`**（或 `oxygenos`）
 
-在 GitHub 的 **Actions → Build latest ReSukiSU → Run workflow** 中，选择对应机型分支和 ColorOS / OxygenOS，即可手动构建。每次构建都使用 **ReSukiSU 官方默认分支的最新提交**：先解析 HEAD 的完整 SHA，再按该 SHA 检出编译。若解析失败，构建会报错。
+工作流会自动检出 `Baka-SU/BakaSU` 默认分支最新提交并编译输出 `Image`、`System.map`、`Module.symvers`、`kernel.config` 与 `build.json`（保留原厂内核名称 `4.19.157-perf+`）。同时可在 [Baka-SU/BakaSU Actions](https://github.com/Baka-SU/BakaSU/actions/workflows/build-manager.yml) 下载同提交对应的 `Manager-release` APK。
 
-新构建的内核版本在原厂版本字符串后追加 `-daxiaamu`，例如 `4.19.157-perf+-daxiaamu`。Actions 摘要和 `build.json` 会记录完整版本；原厂模块的 CRC 和签名检查仍然保留。
+### 2. 本地 Linux / WSL 封装 `boot.img`
 
-工作流摘要和产物 `build.json` 记录实际提交。最新源码构建需重新验证兼容性，不继承已发布镜像的真机验证结果。编译产物包含 `Image` 与构建记录；生成 `boot.img` 仍需下述原厂 boot 封装步骤。
-
-本地 Linux 构建同样使用最新 ReSukiSU：
-
-```sh
-python3 scripts/build.py --device oneplus-9r --os coloros
-```
-
-同机型两套系统即使配置和导出 CRC 相同，也必须核对模块签名证书。SM8150、SM8250 均按各系统证书分别编译，并使用各自的原厂 boot 封装。
-
-原厂 ZIP 可从本地或只读共享读取，输出写入本项目：
+提取对应原厂 `boot.img` 与原厂 vendor/odm 模块清单后，运行封装与全量静态检查：
 
 ```sh
 python3 scripts/extract_stock.py --device oneplus-9r --os coloros \
   --rom /path/to/official.zip
-# payload 格式另加 --dumper /path/to/payload_dumper
-```
 
-SM8150、SM8250 在封装前还需提取对应 ROM 的 vendor、odm，按 [模块检查流程](docs/module-compatibility.md) 生成清单。SM8150 要求完整导出表匹配；SM8250 仅保留前述已核实不被原厂模块使用的两个私有回调差异。
-
-```sh
 python3 scripts/repack.py --device oneplus-9r --os coloros --layout a-only \
   --firmware 'LE2100_14.0.0.605(CN01)' \
   --stock .work/stock/oneplus-9r/coloros/boot.img \
-  --stock-sha256 ACTUAL_64_CHARACTER_SHA256
+  --stock-sha256 727b44489610074bf427aed35a8641a3f05241f582da9f26559a14147e46c887
 ```
 
-OxygenOS 9R 使用 `--os oxygenos --layout a/b` 及其独立固件信息。原厂 SHA-256 和版本保存在 `devices/*.json`。完成全部机型封装后，运行 `python3 scripts/package_artifacts.py` 生成 ZIP、总校验表和本地成品索引。
+本地测试与静态检查：
+
+```sh
+python3 -m unittest discover -s tests -v
+python3 scripts/audit.py --device oneplus-9r
+```
+
+更多技术文档（原厂模块签名机制、ABI 核验流程、S3908 触控手势排查及历史启动故障记录）见 [`docs/`](docs/) 目录。
+
+---
 
 ## 来源与许可
 
-- [OnePlus SM8150 官方内核](https://github.com/OnePlusOSS/android_kernel_oneplus_sm8150)
-- [OnePlus SM8250 官方内核](https://github.com/OnePlusOSS/android_kernel_oneplus_sm8250)
-- [OnePlus SM8350 官方内核](https://github.com/OnePlusOSS/android_kernel_oneplus_sm8350)
-- [ReSukiSU](https://github.com/ReSukiSU/ReSukiSU)
-- [magiskboot](https://github.com/topjohnwu/Magisk)
+- [daxiaamu/ReSukiSU-OnePlus-Legacy](https://github.com/daxiaamu/ReSukiSU-OnePlus-Legacy)（上游构建框架与一加旧机型适配补丁）
+- [OnePlusOSS/android_kernel_oneplus_sm8250](https://github.com/OnePlusOSS/android_kernel_oneplus_sm8250) & [android_kernel_modules_and_devicetree_oneplus_sm8250](https://github.com/OnePlusOSS/android_kernel_modules_and_devicetree_oneplus_sm8250)
+- [Baka-SU/BakaSU](https://github.com/Baka-SU/BakaSU)（原 ReSukiSU）
+- [Magisk / magiskboot](https://github.com/topjohnwu/Magisk)
 - [erofs-utils](https://git.kernel.org/pub/scm/linux/kernel/git/xiang/erofs-utils.git/)
 
-项目脚本和内核补丁使用 GPL-2.0-only。上游代码及工具遵循各自许可证；分发内核二进制时应同时提供对应源码提交、补丁、配置和构建说明。
+本项目脚本与内核补丁采用 **GPL-2.0-only** 许可；上游组件遵循各自开源协议。
