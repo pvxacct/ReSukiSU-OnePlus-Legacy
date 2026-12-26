@@ -1,0 +1,32 @@
+{
+  "method": "fastboot boot temporary test followed by fastboot flash boot",
+  "firmware": "LE2100_14.0.0.605(CN01)",
+  "boot_sha256": "597980a7d66ec88e25ba7149322ae77fb6b167e310204bc89811756e9b5cae94",
+  "image_sha256": "6059b2e5fa5a8167ab0981da3ad6e1dbd50cf053f81e585d2ec16428ce440731",
+  "kernel_release": "4.19.157-perf+",
+  "kernel_release_suffix": "",
+  "bakasu_repository": "Baka-SU/BakaSU",
+  "bakasu_commit": "591cb52819a0c2fb5f4e3d1cf239eba5a201a842",
+  "bakasu_driver_version": 35353,
+  "bakasu_full_version": "v1.0.0-591cb528",
+  "bakasu_uapi_version": 7,
+  "manager_apk": "BakaSU_v1.0.0_35353-arm64-v8a-release.apk",
+  "boot_completed": true,
+  "selinux": "Enforcing",
+  "loaded_module_count": 34,
+  "stock_modules_verified": 41,
+  "module_sig_force": true,
+  "sound_card_present": true,
+  "soundtrigger_init_failure_observed": false,
+  "kernel": "Linux localhost 4.19.157-perf+ #1 SMP PREEMPT Sat Dec 26 09:28:15 UTC 2026 aarch64 Toybox",
+  "verified_subsystems": [
+    "BakaSU su / ksud (uapi 7) / Manager (35353)",
+    "Wi-Fi 6 (wlan0) and mobile rmnet",
+    "Audio / TFA9874 / WCD938x / SoundTrigger",
+    "Touchpanel / proc touchpanel nodes",
+    "Fingerprint / Face / FingerprintPay HALs",
+    "Camera HAL / Bluetooth HAL / 37 hardware sensors",
+    "Zygisk Next / LSPosed / Tricky Store / TEESimulator / HMA-OSS"
+  ],
+  "scope": "Permanent boot partition flash and full on-device verification on OnePlus 9R LE2100 ColorOS 14.0.0.605(CN01) with stock kernel release preserved."
+}
