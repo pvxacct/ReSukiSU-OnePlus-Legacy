@@ -86,6 +86,12 @@ def build(name, config=None, rom='coloros', diagnostics_only=False):
         run("git", "apply", "--check", compat_patch, cwd=source)
         run("git", "apply", compat_patch, cwd=source)
     checkout(data["resukisu"]["repository"], data["resukisu"]["commit"], source / "KernelSU", False)
+    bakasu_patch = ROOT / "patches" / "bakasu-seccomp.patch"
+    if data["platform"] == "sm8250" and bakasu_patch.exists():
+        run("git", "apply", "--check", bakasu_patch, cwd=source / "KernelSU")
+        run("git", "apply", bakasu_patch, cwd=source / "KernelSU")
+    else:
+        bakasu_patch = None
     (source / "drivers/kernelsu").symlink_to("../KernelSU/kernel", target_is_directory=True)
     for path, addition in (
         ("drivers/Makefile", "\nobj-$(CONFIG_KSU) += kernelsu/\n"),
@@ -291,7 +297,7 @@ def build(name, config=None, rom='coloros', diagnostics_only=False):
             ("commit", "GITHUB_SHA"))}
         actions["url"] = "https://github.com/" + actions["repository"] + "/actions/runs/" + actions["run_id"]
     save(dest / "build.json", {"device": name, "os": rom, "firmware": firmware["build_id"], "kernel_release": actual_release, "stock_kernel_release": stock_release, "kernel_release_suffix": SUFFIX, "kernel": data["kernel"], "resukisu": data["resukisu"], "resukisu_selection": resukisu_selection,
-        "compat_patch_sha256": sha256(compat_patch) if compat_patch.exists() else None, "stock_abi_header_sha256": sha256(stock_abi_header) if stock_abi_header else None, "vendor_patch_sha256": sha256(vendor_patch) if vendor_patch.exists() else None, "vendor": data["vendor"], "patch_sha256": sha256(patch), "image_sha256": sha256(image), "compiler": compiler, "compiler_lock": compiler_lock, "stock_protocol": protocol, "linker": subprocess.check_output([linker, "--version"], text=True).splitlines()[0], "native_features": native_features,
+        "compat_patch_sha256": sha256(compat_patch) if compat_patch.exists() else None, "bakasu_patch_sha256": sha256(bakasu_patch) if bakasu_patch else None, "stock_abi_header_sha256": sha256(stock_abi_header) if stock_abi_header else None, "vendor_patch_sha256": sha256(vendor_patch) if vendor_patch.exists() else None, "vendor": data["vendor"], "patch_sha256": sha256(patch), "image_sha256": sha256(image), "compiler": compiler, "compiler_lock": compiler_lock, "stock_protocol": protocol, "linker": subprocess.check_output([linker, "--version"], text=True).splitlines()[0], "native_features": native_features,
         "module_trust": module_trust, "config_sha256": sha256(output / ".config"), "stock_config_supplied": stock_config, "config_translations": translations,
         "linker_lock": linker_lock, "github_actions": actions, "compile_verified": True, "device_verified": False})
     verify_embedded(firmware, dest)

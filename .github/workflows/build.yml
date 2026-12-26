@@ -39,10 +39,35 @@ jobs:
       - name: Install experimental build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang-14 llvm-14 lld-14 gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi build-essential bc bison flex libssl-dev libelf-dev libtinfo5 protobuf-c-compiler libprotobuf-c-dev dwarves python3
+          sudo apt-get install -y clang-14 llvm-14 lld-14 gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi build-essential bc bison flex libssl-dev libelf-dev libtinfo5 protobuf-c-compiler libprotobuf-c-dev dwarves python3 zip
           echo "/usr/lib/llvm-14/bin" >> "$GITHUB_PATH"
       - name: Compile latest ReSukiSU with daxiaamu kernel suffix
         run: python3 scripts/build.py --device "$DEVICE" --os "$ROM" ${{ inputs.diagnostics_only && '--diagnostics-only' || '' }}
+      - name: Package AnyKernel3 flashable zip
+        if: ${{ !inputs.diagnostics_only }}
+        run: |
+          set -euo pipefail
+          AK3_SCRIPT="anykernel/${DEVICE}/anykernel.sh"
+          if [ ! -f "$AK3_SCRIPT" ]; then
+            echo "No AnyKernel3 script for ${DEVICE}, skipping."
+            exit 0
+          fi
+          OUT_DIR="out/${DEVICE}/${ROM}"
+          KSU_SHA="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["resukisu"]["commit"][:8])' "${OUT_DIR}/build.json")"
+          KREL="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["kernel_release"])' "${OUT_DIR}/build.json")"
+          DATE_TAG="$(date -u +%Y%m%d)"
+          ZIP_NAME="AK3-${DEVICE}-${ROM}-${KREL}-bakasu-${KSU_SHA}-${DATE_TAG}.zip"
+          rm -rf .work/ak3
+          git clone --depth 1 https://github.com/osm0sis/AnyKernel3.git .work/ak3
+          rm -rf .work/ak3/.git .work/ak3/README.md
+          cp "$AK3_SCRIPT" .work/ak3/anykernel.sh
+          cp "${OUT_DIR}/Image" .work/ak3/Image
+          (cd .work/ak3 && zip -r9 "${GITHUB_WORKSPACE}/${OUT_DIR}/${ZIP_NAME}" ./*)
+          (cd "${OUT_DIR}" && sha256sum "${ZIP_NAME}" > SHA256SUMS.ak3)
+          echo "Packaged AnyKernel3: ${ZIP_NAME}"
+          if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            echo "AnyKernel3: \`${ZIP_NAME}\`" >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Upload experimental kernel and provenance
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:

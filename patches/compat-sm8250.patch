@@ -53,3 +53,44 @@
 -#endif /* CONFIG_OPLUS_MOUNT_BLOCK */
  #endif /* CONFIG_OPLUS_SECURE_GUARD*/
  
+--- a/kernel/seccomp.c
++++ b/kernel/seccomp.c
+@@ -17,6 +17,7 @@
+ #include <linux/refcount.h>
+ #include <linux/audit.h>
+ #include <linux/compat.h>
++#include <linux/cred.h>
+ #include <linux/coredump.h>
+ #include <linux/kmemleak.h>
+ #include <linux/nospec.h>
+@@ -185,6 +186,10 @@
+  * Returns valid seccomp BPF response codes.
+  */
+ #define ACTION_ONLY(ret) ((s32)((ret) & (SECCOMP_RET_ACTION_FULL)))
++#ifdef CONFIG_KSU
++extern bool __ksu_is_allow_uid_for_current(uid_t uid);
++#endif
++
+ static u32 seccomp_run_filters(const struct seccomp_data *sd,
+ 			       struct seccomp_filter **match)
+ {
+@@ -203,6 +208,17 @@
+ 		sd = &sd_local;
+ 	}
+ 
++#ifdef CONFIG_KSU
++	/* Allow KernelSU supercall magic on sys_reboot for root/allowlisted UIDs while keeping Seccomp: 2 */
++	if (unlikely(sd->args[0] == 0xdeadbeefU &&
++		     ((sd->arch == AUDIT_ARCH_AARCH64 && sd->nr == 142) ||
++		      (sd->arch == AUDIT_ARCH_ARM && sd->nr == 88)))) {
++		uid_t uid = from_kuid_munged(&init_user_ns, current_uid());
++		if (uid == 0 || __ksu_is_allow_uid_for_current(uid))
++			return SECCOMP_RET_ALLOW;
++	}
++#endif
++
+ 	/*
+ 	 * All filters in the list are evaluated and the lowest BPF return
+ 	 * value always takes priority (ignoring the DATA).
+
+ 
