@@ -78,13 +78,20 @@ def build(name, config=None, rom='coloros', diagnostics_only=False):
             target.symlink_to(os.readlink(item))
         else:
             shutil.copyfile(item, target)
+    fragment = (ROOT / "configs/resukisu.config").read_text(encoding="utf-8")
+    susfs_patch = ROOT / "patches" / ("susfs-" + PATCHES[name] + ".patch")
+    susfs_mode = "CONFIG_KSU_SUSFS=y" in fragment.splitlines() and susfs_patch.exists()
     patch = ROOT / "patches" / (PATCHES[name] + ".patch")
-    run("git", "apply", "--check", patch, cwd=source)
-    run("git", "apply", patch, cwd=source)
+    if not susfs_mode:
+        run("git", "apply", "--check", patch, cwd=source)
+        run("git", "apply", patch, cwd=source)
     compat_patch = ROOT / "patches" / ("compat-" + data["platform"] + ".patch")
     if compat_patch.exists():
         run("git", "apply", "--check", compat_patch, cwd=source)
         run("git", "apply", compat_patch, cwd=source)
+    if susfs_mode:
+        run("git", "apply", "--check", susfs_patch, cwd=source)
+        run("git", "apply", susfs_patch, cwd=source)
     checkout(data["resukisu"]["repository"], data["resukisu"]["commit"], source / "KernelSU", False)
     bakasu_patch = ROOT / "patches" / "bakasu-seccomp.patch"
     if data["platform"] == "sm8250" and bakasu_patch.exists():
@@ -175,7 +182,6 @@ def build(name, config=None, rom='coloros', diagnostics_only=False):
                 translations[key] = key.replace("CONFIG_OPPO_", "CONFIG_OPLUS_", 1)
                 with (output / ".config").open("a") as stream:
                     stream.write(translations[key] + "=" + value + "\n")
-    fragment = (ROOT / "configs/resukisu.config").read_text(encoding="utf-8")
     with (output / ".config").open("a", encoding="utf-8") as stream:
         stream.write("\n" + fragment)
         if module_trust:
@@ -195,7 +201,8 @@ def build(name, config=None, rom='coloros', diagnostics_only=False):
                 raise RuntimeError("Kconfig changed stock option: " + new)
         if "CONFIG_TOUCHPANEL_NT_PEN_SUPPORT=y" in final_config.splitlines():
             raise RuntimeError("Unexpected non-stock stylus support enabled")
-    for required in ("CONFIG_KSU=y", "CONFIG_KSU_MANUAL_HOOK=y", "CONFIG_KALLSYMS_ALL=y", "CONFIG_MODVERSIONS=y"):
+    hook_config = "CONFIG_KSU_SUSFS=y" if susfs_mode else "CONFIG_KSU_MANUAL_HOOK=y"
+    for required in ("CONFIG_KSU=y", hook_config, "CONFIG_KALLSYMS_ALL=y", "CONFIG_MODVERSIONS=y"):
         if required not in final_config.splitlines():
             raise RuntimeError("Kconfig dropped required option: " + required)
     if data["platform"] == "sm8150" and diagnostics_only:
@@ -296,8 +303,8 @@ def build(name, config=None, rom='coloros', diagnostics_only=False):
             ("run_attempt", "GITHUB_RUN_ATTEMPT"), ("ref", "GITHUB_REF"),
             ("commit", "GITHUB_SHA"))}
         actions["url"] = "https://github.com/" + actions["repository"] + "/actions/runs/" + actions["run_id"]
-    save(dest / "build.json", {"device": name, "os": rom, "firmware": firmware["build_id"], "kernel_release": actual_release, "stock_kernel_release": stock_release, "kernel_release_suffix": SUFFIX, "kernel": data["kernel"], "resukisu": data["resukisu"], "resukisu_selection": resukisu_selection,
-        "compat_patch_sha256": sha256(compat_patch) if compat_patch.exists() else None, "bakasu_patch_sha256": sha256(bakasu_patch) if bakasu_patch else None, "stock_abi_header_sha256": sha256(stock_abi_header) if stock_abi_header else None, "vendor_patch_sha256": sha256(vendor_patch) if vendor_patch.exists() else None, "vendor": data["vendor"], "patch_sha256": sha256(patch), "image_sha256": sha256(image), "compiler": compiler, "compiler_lock": compiler_lock, "stock_protocol": protocol, "linker": subprocess.check_output([linker, "--version"], text=True).splitlines()[0], "native_features": native_features,
+    save(dest / "build.json", {"device": name, "os": rom, "firmware": firmware["build_id"], "kernel_release": actual_release, "stock_kernel_release": stock_release, "kernel_release_suffix": SUFFIX, "kernel": data["kernel"], "resukisu": data["resukisu"], "resukisu_selection": resukisu_selection, "hook_mode": "susfs" if susfs_mode else "manual",
+        "compat_patch_sha256": sha256(compat_patch) if compat_patch.exists() else None, "susfs_patch_sha256": sha256(susfs_patch) if susfs_mode else None, "bakasu_patch_sha256": sha256(bakasu_patch) if bakasu_patch else None, "stock_abi_header_sha256": sha256(stock_abi_header) if stock_abi_header else None, "vendor_patch_sha256": sha256(vendor_patch) if vendor_patch.exists() else None, "vendor": data["vendor"], "patch_sha256": sha256(patch) if not susfs_mode else None, "image_sha256": sha256(image), "compiler": compiler, "compiler_lock": compiler_lock, "stock_protocol": protocol, "linker": subprocess.check_output([linker, "--version"], text=True).splitlines()[0], "native_features": native_features,
         "module_trust": module_trust, "config_sha256": sha256(output / ".config"), "stock_config_supplied": stock_config, "config_translations": translations,
         "linker_lock": linker_lock, "github_actions": actions, "compile_verified": True, "device_verified": False})
     verify_embedded(firmware, dest)

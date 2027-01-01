@@ -31,7 +31,7 @@ jobs:
           if not selector.exists():
               raise SystemExit("Select a oneplus-* model branch, not main")
           device = json.loads(selector.read_text())["device"]
-          if device != os.environ["BRANCH"]:
+          if os.environ["BRANCH"] not in (device, device + "-susfs"):
               raise SystemExit("Device selector does not match branch")
           with open(os.environ["GITHUB_ENV"], "a") as f:
               f.write("DEVICE=" + device + "\n")
@@ -55,8 +55,12 @@ jobs:
           OUT_DIR="out/${DEVICE}/${ROM}"
           KSU_SHA="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["resukisu"]["commit"][:8])' "${OUT_DIR}/build.json")"
           KREL="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["kernel_release"])' "${OUT_DIR}/build.json")"
+          SUSFS_TAG=""
+          if grep -q "^CONFIG_KSU_SUSFS=y$" "${OUT_DIR}/kernel.config"; then
+            SUSFS_TAG="-susfs"
+          fi
           DATE_TAG="$(date -u +%Y%m%d)"
-          ZIP_NAME="AK3-${DEVICE}-${ROM}-${KREL}-bakasu-${KSU_SHA}-${DATE_TAG}.zip"
+          ZIP_NAME="AK3-${DEVICE}-${ROM}-${KREL}-bakasu-${KSU_SHA}${SUSFS_TAG}-${DATE_TAG}.zip"
           rm -rf .work/ak3
           git clone --depth 1 https://github.com/osm0sis/AnyKernel3.git .work/ak3
           rm -rf .work/ak3/.git .work/ak3/README.md

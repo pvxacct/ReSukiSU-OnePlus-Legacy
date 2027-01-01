@@ -2,7 +2,7 @@
 ## osm0sis @ xda-developers
 
 properties() { '
-kernel.string=OnePlus 9R BakaSU CI (4.19.157-perf+)
+kernel.string=OnePlus 9R BakaSU CI + SUSFS v2.4.0 (4.19.157-perf+)
 do.devicecheck=1
 do.modules=0
 do.systemless=0
