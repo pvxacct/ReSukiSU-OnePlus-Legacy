@@ -1,8 +1,8 @@
-# ReSukiSU-OnePlus-Legacy (OnePlus 9R · BakaSU CI)
+# ReSukiSU-OnePlus-Legacy (OnePlus 9R · BakaSU CI + SUSFS v2.4.0)
 
-基于 [daxiaamu/ReSukiSU-OnePlus-Legacy](https://github.com/daxiaamu/ReSukiSU-OnePlus-Legacy) 维护的 **一加 9R（LE2100）** 非 GKI 内核构建分支，跟踪最新 **[BakaSU CI](https://github.com/Baka-SU/BakaSU)**（原 ReSukiSU），并**完整保留原厂内核版本名（`4.19.157-perf+`）** 与原厂驱动模块签名校验。
+基于 [daxiaamu/ReSukiSU-OnePlus-Legacy](https://github.com/daxiaamu/ReSukiSU-OnePlus-Legacy) 维护的 **一加 9R（LE2100）** 非 GKI 内核构建分支，跟踪最新 **[BakaSU CI](https://github.com/Baka-SU/BakaSU)**（原 ReSukiSU），集成 **SUSFS v2.4.0（NON-GKI）**，并**完整保留原厂内核版本名（`4.19.157-perf+`）**、**`Seccomp: 2`** 与原厂 41 个驱动模块强制签名校验。
 
-> 最新真机验证成品下载：[Releases · oneplus-9r-bakasu-ci-591cb528](https://github.com/pvxacct/ReSukiSU-OnePlus-Legacy/releases/tag/oneplus-9r-bakasu-ci-591cb528)
+> 最新真机验证成品下载：[Releases · oneplus-9r-bakasu-ci-fb554f32-susfs](https://github.com/pvxacct/ReSukiSU-OnePlus-Legacy/releases/tag/oneplus-9r-bakasu-ci-fb554f32-susfs)（纯净无 SUSFS 基线见 [`oneplus-9r`](../../tree/oneplus-9r) 分支）
 
 ---
 
@@ -18,7 +18,7 @@
   - 保留 `CONFIG_MODVERSIONS=y` 与 `CONFIG_MODULE_SIG_FORCE=y`，内嵌原厂模块签名信任证书，不关闭强制签名校验；
   - 封装前逐一核验原厂 41 个 vendor `.ko` 模块的 PKCS#7 签名与 976 项内核导出符号 CRC；
   - 保留 S3908 息屏单击手势修复及原厂 ramdisk / DTB / boot header 逐字节一致。
-- **不集成 SUSFS**：Linux 4.19.157 非 GKI 缺少 GKI `ANDROID_KABI_RESERVE`，且上游 `simonpunk/susfs4ksu` 的 `kernel-4.19` 分支已长期停更、与新版 BakaSU 不兼容；为保证原厂 41 个模块 0 ABI 破坏和长期稳定跟进 BakaSU CI，本分支维持纯净 Manual Hook（搭配 BakaSU 内置 `kernel_umount`、`selinux_hide` 及用户态模块使用）。
+- **集成 SUSFS v2.4.0（NON-GKI）+ Inline Hook**：基于 `JackA1ltman/NonGKI_Kernel_Build_2nd` 的 4.19 补丁针对 `OnePlusOSS` 9R 源码手工消解全部冲突并固化为 `patches/susfs-op9r.patch`；由于 SUSFS v2.4.0 仅使用现有原始字段的高位标记，对公共结构体零改动，保留 `CONFIG_MODVERSIONS=y` 与 `CONFIG_MODULE_SIG_FORCE=y` 下全部 41 个原厂驱动（976 项符号导入）0 ABI 回归；完整开启全部 10 项 SUSFS 特性（含 `SUS_PATH` / `SUS_MOUNT` / `SUS_KSTAT` / `SUS_MAP` / `OPEN_REDIRECT` / `HIDE_KSU_SUSFS_SYMBOLS` / `PRIORITY_UID_FILTER`）。
 
 ---
 
@@ -29,16 +29,17 @@
 | 机型 / 代号 | OnePlus 9R / `LE2100`（`lemonades`，SM8250） |
 | 适配系统 | ColorOS **`LE2100_14.0.0.605(CN01)`**（**A-only** 分区布局） |
 | 内核版本名 | `4.19.157-perf+`（Linux 4.19.157，原厂名称） |
-| BakaSU CI 提交 | [`591cb528`](https://github.com/Baka-SU/BakaSU/commit/591cb52819a0c2fb5f4e3d1cf239eba5a201a842)（驱动版本 `35353` / `v1.0.0-591cb528` / UAPI v7） |
-| 配套管理器 | `BakaSU_v1.0.0_35353-arm64-v8a-release.apk`（包名 `com.resukisu.resukisu`） |
-| 云端构建记录 | [Actions Run #51948765020](https://github.com/pvxacct/ReSukiSU-OnePlus-Legacy/actions/runs/51948765020) |
-| AnyKernel3 刷机包 | `AK3-oneplus-9r-coloros-4.19.157-perf+-bakasu-591cb528-20261226.zip` |
-| AK3 ZIP SHA-256 | `2b654ef886e58e020a6b82a25c4652fdfd3ab4d2ad6f9f0556a0f0fc2c0a08e0` |
-| 产物 `boot.img` SHA-256 | `7d95405bbf7d347ab1c818768b01a90758ce1ba2622366a932573749d6de3c75` |
+| BakaSU CI 提交 | [`fb554f32`](https://github.com/Baka-SU/BakaSU/commit/fb554f32da6171611ef8f99350a593e752d17979)（驱动版本 `35366` / `v1.0.0-fb554f32-dirty` / UAPI v7） |
+| SUSFS 版本 | **`v2.4.0`（NON-GKI）**，全部 10 项特性启用 |
+| 配套管理器 | `BakaSU_v1.0.0_35366-arm64-v8a-release.apk`（包名 `com.resukisu.resukisu`） |
+| 云端构建记录 | [Actions Run #53108652629](https://github.com/pvxacct/ReSukiSU-OnePlus-Legacy/actions/runs/53108652629) |
+| AnyKernel3 刷机包 | `AK3-oneplus-9r-coloros-4.19.157-perf+-bakasu-fb554f32-susfs-20270101.zip` |
+| AK3 ZIP SHA-256 | `c9a4cf27f5cbc8c6e6e43ccb9d723a9c4485750d49ae7cfa4b0e18a974cdf293` |
+| 产物 `boot.img` SHA-256 | `61b0ddd10226fe318af2d6ca8c55f768f6ac00d45a1fa738bc19b0dd45afd8c6` |
 | 原厂 `boot.img` SHA-256 | `727b44489610074bf427aed35a8641a3f05241f582da9f26559a14147e46c887` |
-| 真机验证记录 | [`docs/device-validation/oneplus-9r-coloros-bakasu-ci.json`](docs/device-validation/oneplus-9r-coloros-bakasu-ci.json) |
+| 真机验证记录 | [`docs/device-validation/oneplus-9r-coloros-bakasu-ci-susfs.json`](docs/device-validation/oneplus-9r-coloros-bakasu-ci-susfs.json) |
 
-真机实测覆盖：`ksud anykernel3` 机内刷入（写入 `boot` 分区与本地 `magiskboot` 封装产物逐字节一致）、SELinux Enforcing、BakaSU 管理器与全机 68/68 个用户 App 均保持 **`Seccomp: 2`**（0 个 `Seccomp: 0`、0 `SIGSYS`）、34 个运行时原厂模块（Wi-Fi 6 / 音频 / 射频）无报错加载、BakaSU 驱动与 `ksud`（UAPI v7）Root 授权、触控、SoundTrigger、指纹/人脸、相机、蓝牙、37 个硬件传感器，以及 Zygisk Next / LSPosed / Tricky Store / TEESimulator / HMA-OSS 等模块正常运行。
+真机实测覆盖：`fastboot boot` 临时引导与 `ksud anykernel3` 机内刷入（写入 `boot` 分区与本地 `magiskboot` 封装产物逐字节一致）、SUSFS v2.4.0 全部 10 项特性在线并与 `Zygisk Next` 正常联动、SELinux Enforcing、BakaSU 管理器与全机 88/88 个用户 App 均保持 **`Seccomp: 2`**（0 个 `Seccomp: 0`、0 `SIGSYS`）、34 个运行时原厂模块（Wi-Fi 6 / 音频 / 射频）无报错加载、BakaSU 驱动与 `ksud`（UAPI v7）Root 授权、SoundTrigger 与 AlwaysStrong / TEESimulator / LSPosed 等模块正常运行。
 
 > **注意**：请严格匹配系统版本 `LE2100_14.0.0.605(CN01)`；9R ColorOS 为 **A-only**，OxygenOS（`LE2101_14.0.0.2401(EX01)`）为 **A/B**，两者 `boot.img` 与模块签名证书互不通用。
 

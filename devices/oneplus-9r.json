@@ -34,7 +34,7 @@
       "ota_type": "BLOCK",
       "security_patch": "2025-03-01",
       "verified_from_stock_image": true,
-      "output_boot_sha256": "7d95405bbf7d347ab1c818768b01a90758ce1ba2622366a932573749d6de3c75",
+      "output_boot_sha256": "61b0ddd10226fe318af2d6ca8c55f768f6ac00d45a1fa738bc19b0dd45afd8c6",
       "trusted_module_certificates": [
         {
           "path": "compat/module-certificates/oneplus-9r/coloros-0.pem",
@@ -42,7 +42,7 @@
           "der_sha256": "b87123371503a25b13bbc510e611d6780be1e5a9295cf8f886fb3372fb25bcfd"
         }
       ],
-      "artifact_revision": "bakasu-ci-591cb528"
+      "artifact_revision": "bakasu-ci-fb554f32-susfs"
     },
     "oxygenos": {
       "priority": 2,
@@ -77,15 +77,15 @@
     "abi_check": "original-vendor-odm-modules",
     "boot_failure_reported": true,
     "distribution_status": "verified",
-    "failure_stage": "Original r1 failure resolved by restoring stock module signing trust; BakaSU CI 591cb528 ColorOS 605 permanent flash verified",
+    "failure_stage": "Original r1 failure resolved by restoring stock module signing trust; BakaSU CI fb554f32 + SUSFS v2.4.0 ColorOS 605 permanent flash verified",
     "module_signature_fix": "r2: stock trust preserved and all 41 original modules verified per OS",
     "kernel_runs": {
-      "coloros": "https://github.com/pvxacct/ReSukiSU-OnePlus-Legacy/actions/runs/51948765020",
+      "coloros": "https://github.com/pvxacct/ReSukiSU-OnePlus-Legacy/actions/runs/53108652629",
       "oxygenos": "https://github.com/daxiaamu/ReSukiSU-OnePlus-Legacy/actions/runs/40073434377"
     },
     "boot_failure_resolved": true,
     "validation_records": [
-      "docs/device-validation/oneplus-9r-coloros-bakasu-ci.json"
+      "docs/device-validation/oneplus-9r-coloros-bakasu-ci-susfs.json"
     ],
     "verified_firmware": [
       "LE2100_14.0.0.605(CN01)"
